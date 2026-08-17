@@ -1,0 +1,22 @@
+{"action":"startup","build_git_commit":"'\"$GITHASH\"'","build_go_version":"go1.22.0",
+"build_image_tag":"localhost","build_wv_version":"1.25.17","default_vectorizer_module":"none",
+"level":"info","msg":"the default vectorizer modules is set to \"none\", as a result all new 
+schema classes without an explicit vectorizer setting, will use this vectorizer",
+"time":"2024-09-25T00:45:53+05:30"}
+
+there is no vectorizer module,i installed the letest version of weaviate and 
+than set environment variables :
+
+
+export TRANSFORMERS_INFERENCE_API="http://localhost:8080"
+export TRANSFORMERS_MODEL="sentence-transformers/paraphrase-MiniLM-L6-v2"
+export AUTHENTICATION_APIKEY_ENABLED=false
+export AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true
+
+run the weaviate server
+./weaviate --host=127.0.0.1 --port=8080 --scheme=http
+
+solution:
+just use sentence transformers and create embeddings
+
+

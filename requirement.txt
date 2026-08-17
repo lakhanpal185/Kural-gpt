@@ -1,0 +1,8 @@
+langchain
+langchain_core
+langserve
+fastapi
+uvicorn
+langchain_community
+huggingface_hub
+torch

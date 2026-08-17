@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+key.py
+.env
+.env.*
+archive/
+vectordb/
+gradio_cached_examples/
