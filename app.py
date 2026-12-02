@@ -94,3 +94,61 @@ Retrieved passages:
             explanation = entry.get("explanation", "")
             if not explanation:
                 continue
+            passage_embedding = db_manager.model.encode(explanation)
+            score = float(db_manager.model.similarity(
+                query_embedding, passage_embedding
+            )[0][0])
+            # Filter individual weak results instead of rejecting everything.
+            if score >= min_similarity:
+                relevant.append((score, entry))
+
+        relevant.sort(key=lambda item: item[0], reverse=True)
+        relevant = relevant[:3]
+        if not relevant:
+            return "I couldn't find a relevant passage. Could you clarify the topic?"
+
+        context = "\n\n".join(
+            f"[{i}]\nVerse: {entry.get('verse', '')}\n"
+            f"Translation: {entry.get('translation', '')}\n"
+            f"Explanation: {entry['explanation']}"
+            for i, (_, entry) in enumerate(relevant, 1)
+        )
+        answer = answer_chain.invoke({
+            "context": context, "history": memory,
+            "question": query, "standalone": standalone,
+        })
+        sources = "\n\n".join(
+            f"[{i}] {entry.get('verse', '')}\n{entry.get('translation', '')}"
+            for i, (_, entry) in enumerate(relevant, 1)
+        )
+        # Gradio maintains the conversation; no global mutable memory is used.
+        return f"{answer.strip()}\n\nRetrieved passages:\n{sources}"
+
+    return chat_response
+
+
+if __name__ == "__main__":
+    import os
+    import gradio as gr
+    from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
+    from thirukkuraldb import VectorDBManager
+
+    model_source = (
+        {"endpoint_url": os.environ["HF_ENDPOINT_URL"]}
+        if os.environ.get("HF_ENDPOINT_URL")
+        else {"repo_id": "microsoft/Phi-3.5-mini-instruct"}
+    )
+    endpoint = HuggingFaceEndpoint(
+        **model_source, task="text-generation", max_new_tokens=512,
+        do_sample=False,
+    )
+    ll_model = ChatHuggingFace(llm=endpoint)
+    db_manager = VectorDBManager("http://localhost:8080")
+    chat_response = build_chat_response(db_manager, ll_model)
+    gr.ChatInterface(
+        fn=chat_response,
+        chatbot=gr.Chatbot(height=400),
+        textbox=gr.Textbox(placeholder="Ask about life or the Thirukkural"),
+        title="Thirukkural GPT",
+        description="Ask follow-up questions about the Thirukkural.",
+    ).launch()
